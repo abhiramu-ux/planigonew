@@ -151,7 +151,7 @@
 
   var state;
   function reset() {
-    state = { at: 0, ctx: 0, picks: [], reasons: [], locked: [], xp: 0, chart: 2, reflection: '', saved: null, save: null, saveErr: '' };
+    state = { at: 0, ctx: 0, picks: [], reasons: [], locked: [], xp: 0, chart: 2, reflection: '', reasonOpen: [], saved: null, save: null, saveErr: '' };
   }
   reset();
 
@@ -164,7 +164,8 @@
     var p = Math.round((state.at / (FLOW.length - 1)) * 100);
     return '<div class="cp__bar"><button type="button" class="cp__x" data-act="restart" aria-label="Restart the case"><svg class="i"><use href="#i-restart"/></svg></button>' +
       '<div class="cp__prog" role="progressbar" aria-label="Case progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><i style="--p:' + p + '%"></i></div>' +
-      '<span class="cp__xp" aria-label="' + state.xp + ' XP"><svg class="i"><use href="#i-bolt"/></svg>' + state.xp + '</span></div>';
+      '<span class="cp__xp" aria-label="' + state.xp + ' XP"><svg class="i"><use href="#i-bolt"/></svg>' + state.xp + '</span>' +
+      '<button type="button" class="cp__x cp__exit" data-act="exit" aria-label="Close the case"><svg class="i"><use href="#i-x"/></svg></button></div>';
   }
   function foot(inner) { return '<div class="cp__foot">' + inner + '</div>'; }
   function next(label, extra) { return '<button type="button" class="cp__btn" data-act="next"' + (extra || '') + '>' + label + '</button>'; }
@@ -261,8 +262,10 @@
     html += '</div>';
 
     if (!locked) {
-      html += '<label class="cp__label" for="cp-reason">Why this call? One line, optional</label>' +
-        '<textarea id="cp-reason" class="cp__input" rows="2" maxlength="200" placeholder="e.g. The network is idle anyway, so…">' + esc(state.reasons[n] || '') + '</textarea>' +
+      html += (state.reasonOpen[n] || state.reasons[n]
+          ? '<label class="cp__label" for="cp-reason">Why this call? One line</label>' +
+            '<textarea id="cp-reason" class="cp__input" rows="2" maxlength="200" enterkeyhint="done" placeholder="e.g. The network is idle anyway, so…">' + esc(state.reasons[n] || '') + '</textarea>'
+          : '<button type="button" class="cp__more" data-act="reason">' + ic('plus') + 'Add your reason (optional)</button>') +
         foot('<button type="button" class="cp__btn" data-act="lock"' + (pick === undefined ? ' disabled' : '') + '>Lock in my call</button>');
       return html;
     }
@@ -270,8 +273,8 @@
     var ok = pick === d.real;
     html += '<div class="cp__verdict ' + (ok ? 'cp__verdict--ok' : 'cp__verdict--no') + '">' + gogo(ok ? 'cheer' : 'oops') +
       '<div><b>' + (ok ? 'Same call as Jio!' : 'Jio went with ' + 'ABC'[d.real] + '.') + '</b><span>' + (ok ? '+15 XP · you read the situation the way they did.' : '+10 XP · your call can still be defended. Here is what Jio weighed.') + '</span></div></div>';
-    html += '<div class="cp__card"><p class="cp__k" style="margin-bottom:6px">What Jio did</p><p class="cp__p">' + esc(d.what) + '</p></div>';
-    html += '<div class="cp__card"><p class="cp__k" style="margin-bottom:6px">Why</p><p class="cp__p">' + esc(d.why) + '</p></div>';
+    html += '<div class="cp__card cp__story"><p class="cp__k">What Jio did</p><p class="cp__p">' + esc(d.what) + '</p>' +
+      '<p class="cp__k">Why</p><p class="cp__p">' + esc(d.why) + '</p></div>';
     var rc = reasonCheck(d, state.reasons[n]);
     if (rc) {
       html += '<div class="cp__card"><p class="cp__k" style="margin-bottom:8px">Your reason</p><p class="cp__p" style="margin-bottom:10px">“' + esc(state.reasons[n]) + '”</p><ul class="cp__fb">';
@@ -437,8 +440,8 @@
     });
     drawRail();
     if (focus) {
-      var top = root.getBoundingClientRect().top;
-      if (top < 80) window.scrollTo({ top: window.scrollY + top - 90, behavior: smooth() });
+      if (isOpen()) root.scrollTo({ top: 0 });
+      else { var top = root.getBoundingClientRect().top; if (top < 80) window.scrollTo({ top: window.scrollY + top - 90, behavior: smooth() }); }
       var f = root.querySelector('.cp__h');
       if (f) { f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
     }
@@ -467,6 +470,8 @@
 
   root.addEventListener('click', function (e) {
     var id = FLOW[state.at];
+    // Playing happens full screen: any move in the inline panel opens it first.
+    if (!isOpen() && e.target.closest('[data-act="next"], [data-act="lock"], [data-opt], [data-pt]')) openCase();
     var pt = e.target.closest('[data-pt]');
     if (pt && id === 'data') { state.chart = Number(pt.dataset.pt); render(false); return; }
 
@@ -494,8 +499,14 @@
       state.xp += hit ? 15 : 10;
       render(false);
       var v = root.querySelector('.cp__verdict');
-      if (v) { var vt = v.getBoundingClientRect().top; if (vt > innerHeight * 0.55) window.scrollBy({ top: vt - 160, behavior: smooth() }); }
+      if (v) { var vt = v.getBoundingClientRect().top; if (vt > innerHeight * 0.55) (isOpen() ? root : window).scrollBy({ top: vt - 160, behavior: smooth() }); }
       if (hit) burst();
+      return;
+    }
+    if (a === 'exit') { closeCase(); return; }
+    if (a === 'reason') {
+      state.reasonOpen[Number(id.slice(3))] = true; render(false);
+      var ta = root.querySelector('#cp-reason'); if (ta) ta.focus();
       return;
     }
     if (a === 'next') {
@@ -514,5 +525,45 @@
     }
   });
 
+  /* full-screen mode: the case takes the whole screen, with nothing else to look at.
+     The page underneath stays where it was. Back (phones) and Esc close it. */
+  var panel = document.getElementById('case-panel');
+  var HASH = '#case';
+  function isOpen() { return document.body.classList.contains('case-open'); }
+  function openCase(fromHistory) {
+    if (isOpen() || !panel) return;
+    lastFocus = document.activeElement;
+    document.body.classList.add('case-open');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', CASE.company + ' case');
+    if (!fromHistory && location.hash !== HASH) history.pushState({ planigoCase: true }, '', HASH);
+    render(true);
+  }
+  function shut() {
+    if (!isOpen()) return;
+    document.body.classList.remove('case-open');
+    ['role', 'aria-modal', 'aria-label'].forEach(function (k) { panel.removeAttribute(k); });
+    render(false);
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  }
+  var lastFocus = null;
+  function closeCase() {
+    if (history.state && history.state.planigoCase) history.back(); // popstate does the closing
+    else { shut(); if (location.hash === HASH) history.replaceState(null, '', location.pathname + location.search); }
+  }
+  window.addEventListener('popstate', function () { if (location.hash === HASH) openCase(true); else shut(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen() && !document.querySelector('dialog[open]')) closeCase();
+  });
+  // Every "Play" link on the page opens the case instead of scrolling to it.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href="#play"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    openCase();
+  });
+
   render(false);
+  if (location.hash === HASH) openCase(true); // a shared link: closing it stays on this page
 })();

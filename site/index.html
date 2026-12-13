@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Planigo: business cases you play, from real Indian companies</title>
 <meta name="description" content="Play real Indian company decisions in your browser, about ten minutes a case. For students preparing for GDs and interviews, anyone curious about business, and teams learning together.">
 <meta property="og:type" content="website">
@@ -52,6 +52,11 @@
     <a class="btn btn--primary" href="#play">Play today's case</a>
   </div>
 </header>
+
+<div class="dock" id="dock" aria-hidden="true">
+  <button class="dock__acct" type="button" data-account tabindex="-1">Log in</button>
+  <a class="btn btn--primary dock__play" href="#play" tabindex="-1">Play today's case free<svg class="i"><use href="#i-arrow"/></svg></a>
+</div>
 
 <main id="top">
   <section class="hero" aria-labelledby="hero-h">
@@ -246,6 +251,7 @@
         <details><summary>Do I need a business degree?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. Each case opens with the context and a one-minute lesson before the first decision.</p></details>
         <details><summary>Do I need to install anything?<svg class="i"><use href="#i-plus"/></svg></summary><p>No. Planigo runs in your browser on a laptop or phone.</p></details>
         <details><summary>How do I cancel Pro?<svg class="i"><use href="#i-plus"/></svg></summary><p>Turn off renewal from your account page and you are not charged again.</p></details>
+        <p class="faq__more"><a class="link" href="faq.html">All questions and answers<svg class="i"><use href="#i-arrow"/></svg></a></p>
       </div>
     </div>
   </section>
@@ -265,9 +271,9 @@
 <footer class="footer">
   <div class="wrap footer__top">
     <a class="logo" href="#top"><span class="logo__mark gogo" data-gogo="happy"></span><span class="logo__word">planigo</span></a>
-    <nav class="footer__links" aria-label="Footer"><a href="#how">How a case works</a><a href="#play">Play Jio</a><a href="#pricing">Pricing</a><a href="#faq">Questions</a></nav>
+    <nav class="footer__links" aria-label="Footer"><a href="#how">How a case works</a><a href="#play">Play Jio</a><a href="#pricing">Pricing</a><a href="faq.html">Q&amp;A</a><a href="contact.html">Contact</a></nav>
   </div>
-  <div class="wrap footer__legal"><span>© 2026 Planigo</span><span>Company names belong to their owners. Cases are written from public sources.</span></div>
+  <div class="wrap footer__legal"><span>© 2026 Planigo · Company names belong to their owners. Cases are written from public sources.</span><nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refunds</a></nav></div>
 </footer>
 
 <dialog class="acct" id="acct" aria-labelledby="acct-h">

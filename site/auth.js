@@ -83,6 +83,7 @@
         field('email', 'Email', 'email', 'email') +
         msg() + '<button class="cp__btn acct__go" type="submit">Email me a link</button></form>' +
       '<p class="acct__small">Open the link, then choose a password.</p>' +
+      '<p class="acct__small">By continuing you agree to the <a class="acct__lnk" href="terms.html" target="_blank">Terms</a> and <a class="acct__lnk" href="privacy.html" target="_blank">Privacy policy</a>.</p>' +
       '<p class="acct__alt">' + swap('signin', 'Already have an account? Log in') + '</p>';
     return head('Save your progress', 'Free. Your streak, XP and GD cards stay with you on any device.', 'happy') +
       '<form data-form="signup" novalidate>' +
@@ -90,6 +91,7 @@
         field('email', 'Email', 'email', 'email') +
         field('password', 'Password (8 or more characters)', 'password', 'new-password', ' minlength="8"') +
         msg() + '<button class="cp__btn acct__go" type="submit">Create account</button></form>' +
+      '<p class="acct__small">By continuing you agree to the <a class="acct__lnk" href="terms.html" target="_blank">Terms</a> and <a class="acct__lnk" href="privacy.html" target="_blank">Privacy policy</a>.</p>' +
       '<p class="acct__alt">' + swap('signin', 'Already have an account? Log in') + '</p>';
   };
   V.forgot = function () {

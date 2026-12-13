@@ -1,4 +1,4 @@
-// Writes site/config.js from environment variables, so no keys live in the repo.
+// Writes site/config.js from environment variables, when they are set.
 // Vercel runs this on every deploy (see vercel.json). Locally: put the values in .env, then
 // run "node scripts/build-config.mjs".
 //   SUPABASE_URL       https://<project-ref>.supabase.co
@@ -18,7 +18,11 @@ if (existsSync(envFile)) {
 
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
 const fail = (msg) => { console.error('build-config: ' + msg); process.exit(1); };
-if (!url || !key) fail('set SUPABASE_URL and SUPABASE_ANON_KEY (Vercel → Settings → Environment Variables, or .env locally).');
+if (!url || !key) {
+  // No variables set: keep the committed site/config.js, so a deploy never breaks.
+  if (existsSync(root + 'site/config.js')) { console.log('build-config: SUPABASE_URL / SUPABASE_ANON_KEY not set, keeping site/config.js'); process.exit(0); }
+  fail('set SUPABASE_URL and SUPABASE_ANON_KEY (Vercel → Settings → Environment Variables, or .env locally).');
+}
 if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)) fail('SUPABASE_URL should look like https://<project-ref>.supabase.co');
 try {
   const role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role;

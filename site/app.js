@@ -17,3 +17,15 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { setMenu(false); toggle.focus(); } });
   window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) setMenu(false); });
 })();
+
+// Phones: a bottom bar with the main action, shown once the hero's button has scrolled away
+// and hidden again when the closing call to action is on screen.
+(function () {
+  var dock = document.getElementById('dock');
+  var heroCta = document.querySelector('.hero .btn--primary'), endCta = document.querySelector('.get');
+  if (!dock || !heroCta || !('IntersectionObserver' in window)) return;
+  var heroSeen = true, endSeen = false;
+  function paint() { dock.classList.toggle('is-on', !heroSeen && !endSeen); }
+  new IntersectionObserver(function (e) { heroSeen = e[0].isIntersecting; paint(); }).observe(heroCta);
+  if (endCta) new IntersectionObserver(function (e) { endSeen = e[0].isIntersecting; paint(); }).observe(endCta);
+})();

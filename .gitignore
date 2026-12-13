@@ -20,4 +20,3 @@ video/*/history/
 .env
 .env.*
 !.env.example
-site/config.js

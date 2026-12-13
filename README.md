@@ -4,7 +4,7 @@ Business cases you play, from real Indian companies. Plain HTML, CSS and JavaScr
 
 ## Folders
 
-- `site/`: the website Vercel serves (`vercel.json` points at it). `index.html`, `case.js` (the case player), `auth.js` (log in, sign up, guests, account panel). `config.js` is not in the repo: `scripts/build-config.mjs` writes it from the `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables (Vercel env, or `.env` locally; see `.env.example`).
+- `site/`: the website Vercel serves (`vercel.json` points at it). `index.html`, `case.js` (the case player), `auth.js` (log in, sign up, guests, account panel). `config.js` holds the Supabase URL and public anon key; on deploy `scripts/build-config.mjs` rewrites it from the `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables (Vercel env, or `.env` locally; see `.env.example`).
 - `site/supabase/`: the database. Edit `schema.src.sql`, then run `node site/supabase/build-sql.mjs` to build `schema.sql` and `PLANIGO-SUPABASE-SQL.txt` (the file to paste into Supabase → SQL Editor).
 - `video/penetration-pricing/`: the 1-minute lesson video, made with explainroo (`script.md` is the narration, `scenes.js` the pictures).
 
