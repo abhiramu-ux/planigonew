@@ -21,7 +21,7 @@ Then open http://localhost:4321.
 
 1. SQL Editor → paste `PLANIGO-SUPABASE-SQL.txt` → Run.
 2. Authentication → Sign In / Providers → allow anonymous sign-ins (guest mode).
-3. Storage → `media` → folder `lessons` → upload `site/assets/video/penetration-pricing.mp4` and `.jpg`.
+3. Storage → `media` → folder `lessons` → upload `site/assets/video/penetration-pricing-v2.mp4` and `.jpg`, renamed to `penetration-pricing.mp4` / `.jpg`.
 4. Authentication → URL Configuration → Site URL and Redirect URLs: your Vercel address (and `http://localhost:4321/` for local work).
 
 Only the public anon key belongs in the site. Never commit the service_role key.

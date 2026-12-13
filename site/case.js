@@ -16,7 +16,7 @@
     ],
     lesson: {
       concept: 'Penetration pricing',
-      video: 'assets/video/penetration-pricing', // .mp4 and .jpg poster; made in video/penetration-pricing
+      video: 'assets/video/penetration-pricing-v2', // .mp4 and .jpg poster; made in video/penetration-pricing
       line:'Price very low, even free, to win users fast. Raise prices once they have made you a habit.',
       works: 'It works when serving one more user costs almost nothing and users are hard to win back once they settle in.',
       risks: 'Risks: burning cash for years, and regulators calling it predatory pricing.'
@@ -411,7 +411,7 @@
       // Use the uploaded video only once it is really in the bucket.
       (video ? fetch(video, { method: 'HEAD' }).then(function (h) { return h.ok; }, function () { return false; }) : Promise.resolve(false)).then(function (has) {
         if (has) { c.lesson.videoSrc = video; c.lesson.posterSrc = poster; }
-        c.lesson.video = c.lesson.video || CASE.lesson.video;
+        c.lesson.video = CASE.lesson.video; // the site's own copy always comes from the code, never an old saved path
         CASE = c;
         if (state.at === 0) render(false);
       });
