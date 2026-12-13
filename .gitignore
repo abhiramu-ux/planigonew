@@ -1,0 +1,21 @@
+# Private business documents: kept on this computer, not in the repo
+*.pdf
+report/
+screens/
+
+# Local tooling and old versions
+site/.taste-skill/
+site/shots/
+site/_v1-teal/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# explainroo build output (rebuild with: npx explainroo render video/penetration-pricing)
+video/*/out/
+video/*/build/
+video/*/history/
+
+# Never commit secrets
+.env
+.env.*

@@ -1,0 +1,6 @@
+# Only the website is deployed. These stay in the repo but are not served.
+video/
+site/supabase/
+site/serve.mjs
+PLANIGO-SUPABASE-SQL.txt
+README.md
