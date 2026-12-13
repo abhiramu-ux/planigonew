@@ -157,6 +157,7 @@
 
   function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function snd(name) { if (window.PlanigoSound) window.PlanigoSound.play(name); }
   function gogo(mood, cls) { return '<span class="gogo ' + (cls || '') + '">' + window.Gogo.svg(mood) + '</span>'; }
   function matched() { var m = 0; CASE.decisions.forEach(function (d, i) { if (state.picks[i] === d.real) m++; }); return m; }
 
@@ -165,6 +166,7 @@
     return '<div class="cp__bar"><button type="button" class="cp__x" data-act="restart" aria-label="Restart the case"><svg class="i"><use href="#i-restart"/></svg></button>' +
       '<div class="cp__prog" role="progressbar" aria-label="Case progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><i style="--p:' + p + '%"></i></div>' +
       '<span class="cp__xp" aria-label="' + state.xp + ' XP"><svg class="i"><use href="#i-bolt"/></svg>' + state.xp + '</span>' +
+      '<button type="button" class="cp__x cp__exit cp__snd" data-sound-toggle aria-pressed="false" aria-label="Mute sounds"><svg class="i i-snd-on"><use href="#i-sound"/></svg><svg class="i i-snd-off"><use href="#i-mute"/></svg></button>' +
       '<button type="button" class="cp__x cp__exit" data-act="exit" aria-label="Close the case"><svg class="i"><use href="#i-x"/></svg></button></div>';
   }
   function foot(inner) { return '<div class="cp__foot">' + inner + '</div>'; }
@@ -439,6 +441,7 @@
       el.classList.add('cp-enter'); el.style.animationDelay = Math.min(i * 50, 320) + 'ms';
     });
     drawRail();
+    if (window.PlanigoSound) window.PlanigoSound.paint();
     if (focus) {
       if (isOpen()) root.scrollTo({ top: 0 });
       else { var top = root.getBoundingClientRect().top; if (top < 80) window.scrollTo({ top: window.scrollY + top - 90, behavior: smooth() }); }
@@ -473,13 +476,14 @@
     // Playing happens full screen: any move in the inline panel opens it first.
     if (!isOpen() && e.target.closest('[data-act="next"], [data-act="lock"], [data-opt], [data-pt]')) openCase();
     var pt = e.target.closest('[data-pt]');
-    if (pt && id === 'data') { state.chart = Number(pt.dataset.pt); render(false); return; }
+    if (pt && id === 'data') { state.chart = Number(pt.dataset.pt); snd('tick'); render(false); return; }
 
     var opt = e.target.closest('[data-opt]');
     if (opt && id.indexOf('dec') === 0) {
       var n = Number(id.slice(3));
       if (state.locked[n]) return;
       state.picks[n] = Number(opt.dataset.opt);
+      snd('tick');
       render(false);
       var lockBtn = root.querySelector('[data-act="lock"]'); if (lockBtn) lockBtn.focus({ preventScroll: true });
       return;
@@ -488,7 +492,7 @@
     var act = e.target.closest('[data-act]');
     if (!act) return;
     var a = act.dataset.act;
-    if (a === 'restart') { reset(); render(true); return; }
+    if (a === 'restart') { reset(); snd('pop'); render(true); return; }
     if (a === 'login') { if (window.PlanigoAccount) window.PlanigoAccount.open('signup'); return; }
     if (a === 'retry') { save(); paintSave(); return; }
     if (a === 'lock') {
@@ -501,6 +505,7 @@
       var v = root.querySelector('.cp__verdict');
       if (v) { var vt = v.getBoundingClientRect().top; if (vt > innerHeight * 0.55) (isOpen() ? root : window).scrollBy({ top: vt - 160, behavior: smooth() }); }
       if (hit) burst();
+      snd(hit ? 'cheer' : 'oops');
       return;
     }
     if (a === 'exit') { closeCase(); return; }
@@ -514,6 +519,7 @@
       if (id === 'cover' || id === 'lesson' || id === 'data') state.xp += 5;
       if (id === 'takeaway') { state.xp += 10; if (!state.saved) save(); }
       if (id === 'profile') burst();
+      snd(id === 'takeaway' ? 'done' : 'pop');
       go(); return;
     }
     if (a === 'copy') {
@@ -532,6 +538,7 @@
   function isOpen() { return document.body.classList.contains('case-open'); }
   function openCase(fromHistory) {
     if (isOpen() || !panel) return;
+    if (!fromHistory) snd('hello');
     lastFocus = document.activeElement;
     document.body.classList.add('case-open');
     panel.setAttribute('role', 'dialog');
