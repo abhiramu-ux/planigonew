@@ -4,7 +4,7 @@
 //   SUPABASE_URL       https://<project-ref>.supabase.co
 //   SUPABASE_ANON_KEY  the public "anon" key (Supabase → Project Settings → API)
 // Never use the service_role key here: config.js is sent to every visitor's browser.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -15,6 +15,18 @@ if (existsSync(envFile)) {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
   }
 }
+
+// Link previews (WhatsApp, LinkedIn, X) need the full address of og.jpg. SITE_URL wins (set it
+// for a custom domain); otherwise Vercel's production domain, which Vercel provides to the build.
+const site = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '')).replace(/\/$/, '');
+if (site) {
+  for (const f of readdirSync(root + 'site').filter((n) => n.endsWith('.html') && !n.startsWith('_'))) {
+    const p = root + 'site/' + f, html = readFileSync(p, 'utf8');
+    const out = html.replace(/(<meta (?:property|name)="(?:og:image|og:url|twitter:image)" content=")\/([^"]*")/g, '$1' + site + '/$2');
+    if (out !== html) writeFileSync(p, out);
+  }
+  console.log('build-config: link previews point at ' + site);
+} else console.log('build-config: no SITE_URL or Vercel domain, link preview addresses stay relative');
 
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
 const fail = (msg) => { console.error('build-config: ' + msg); process.exit(1); };

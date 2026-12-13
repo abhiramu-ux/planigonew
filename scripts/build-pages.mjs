@@ -24,6 +24,20 @@ function page({ file, title, description, h1, body }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>${title} · Planigo</title>
 <meta name="description" content="${description}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${title} · Planigo">
+<meta property="og:description" content="${description}">
+<meta property="og:site_name" content="Planigo">
+<meta property="og:url" content="/${file}">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Planigo: business cases you play. A Reliance Jio decision card with Gogo the mascot in sunglasses.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title} · Planigo">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="/og.jpg">
 <meta name="theme-color" content="#0b0a08">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">

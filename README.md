@@ -25,3 +25,11 @@ Then open http://localhost:4321.
 4. Authentication → URL Configuration → Site URL and Redirect URLs: your Vercel address (and `http://localhost:4321/` for local work).
 
 Only the public anon key belongs in the site. Never commit the service_role key.
+
+## Link preview (WhatsApp, LinkedIn, Instagram, X)
+
+`site/og.jpg` (1200×630) is the card shown when someone shares a link. Change the design in
+`scripts/build-og.mjs`, then run `node scripts/build-og.mjs` (needs Chrome and ffmpeg; set
+`CHROME` / `FFMPEG` if they are not found). On deploy, `build-config.mjs` turns the preview
+tags into full addresses using Vercel's production domain, or `SITE_URL` if you set it
+(do that for a custom domain, e.g. `https://planigo.in`).
