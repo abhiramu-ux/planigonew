@@ -4,3 +4,5 @@ site/supabase/
 site/serve.mjs
 PLANIGO-SUPABASE-SQL.txt
 README.md
+scripts/
+.env.example

@@ -19,3 +19,5 @@ video/*/history/
 # Never commit secrets
 .env
 .env.*
+!.env.example
+site/config.js
