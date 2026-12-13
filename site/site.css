@@ -571,7 +571,8 @@ p { margin: 0; }
 /* full-screen case (case.js adds body.case-open) */
 .cp__exit { display: none; }
 body.case-open { overflow: hidden; }
-body.case-open .nav, body.case-open .skip { display: none; }
+body.case-open .nav, body.case-open .skip, body.case-open .glow--play { display: none; }
+html:has(body.case-open) { overflow: hidden; } /* nothing behind the case may widen the page on phones */
 body.case-open .play, body.case-open .section--play { z-index: auto; overflow: visible; }
 body.case-open .cpw { position: fixed; inset: 0; z-index: 90; height: 100vh; height: 100dvh; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); border: 0; border-radius: 0; box-shadow: none; animation: case-in .35s var(--ease); }
 body.case-open .cp-rail { border-radius: 0; overflow-y: auto; overscroll-behavior: contain; }
