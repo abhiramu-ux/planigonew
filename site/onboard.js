@@ -271,6 +271,7 @@
     mark(opt);
     react(F.react(id, v, A));
     // A single answer moves on by itself once Gogo has had his say.
+    clearTimeout(timer);
     if (!reduce) { var here = at; timer = setTimeout(function () { if (at === here && dlg.open) next(); }, 900); }
   });
   function mark(opt) {

@@ -773,15 +773,16 @@ button .gogo, a .gogo { cursor: inherit; }
 .ob__bar { height: 6px; border-radius: 99px; background: rgb(var(--fg-rgb) / .08); overflow: hidden; }
 .ob__bar i { display: block; height: 100%; border-radius: inherit; background: var(--amber); transition: width .4s var(--ease); }
 .ob__skip { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: 700 14px/1 var(--text); cursor: pointer; }
-.ob__main { overflow-y: auto; padding: 8px 24px 16px; display: grid; align-content: start; gap: 14px; }
-.ob__gogo { justify-self: center; width: 104px; height: 107px; }
+.ob__main { overflow-y: auto; padding: 8px 24px 16px; display: flex; flex-direction: column; gap: 14px; }
+.ob__main > * { flex-shrink: 0; }
+.ob__gogo { align-self: center; width: 104px; height: 107px; }
 .ob__gogo.is-hop { animation: ob-hop .42s var(--ease); }
 @keyframes ob-hop { 40% { transform: translateY(-8px) scale(1.03); } }
-.ob__say { position: relative; justify-self: center; max-width: 34ch; min-height: 2.9em; margin: 0; padding: 10px 16px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font-size: 15px; line-height: 1.4; text-align: center; }
+.ob__say { position: relative; align-self: center; max-width: min(34ch, 100%); min-height: 2.9em; margin: 0; padding: 10px 16px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font-size: 15px; line-height: 1.4; text-align: center; }
 .ob__say::before { content: ""; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; background: inherit; box-shadow: -1px -1px 0 0 var(--line-2); transform: translateX(-50%) rotate(45deg); }
 .ob__say:empty { visibility: hidden; }
 .ob__step { display: grid; gap: 10px; }
-.ob__q { max-width: none; font-size: 26px; text-align: center; outline: none; }
+.ob__q { max-width: none; font-size: 26px; line-height: 1.3; text-align: center; outline: none; }
 .ob__k { display: block; font-size: 12px; font-weight: 700; color: var(--amber-text); text-align: center; letter-spacing: .02em; }
 .ob__hint { margin: -2px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
 .ob__opts { display: grid; gap: 8px; }
@@ -855,7 +856,7 @@ button .gogo, a .gogo { cursor: inherit; }
 /* the exam-date calendar (onboard.js), in the site's own colours */
 .ob__cal { display: grid; gap: 8px; justify-self: center; width: min(100%, 360px); padding: 14px; border-radius: 18px; background: rgb(var(--fg-rgb) / .04); box-shadow: inset 0 0 0 1px var(--line-2); }
 .ob__cal-h { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; text-align: center; }
-.ob__cal-h b { font: 700 17px/1 var(--display); }
+.ob__cal-h b { font: 700 17px/1.3 var(--display); }
 .ob__icon--fwd .i { transform: rotate(180deg); }
 .ob__icon:disabled { opacity: .35; cursor: default; }
 .ob__cal-w, .ob__cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
