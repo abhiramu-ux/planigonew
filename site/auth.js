@@ -75,14 +75,14 @@
       (guest() ? '<p class="acct__small">Logging in to another account leaves this guest\'s progress behind. To keep it, create an account instead.</p>' : '');
   };
   V.signup = function () {
-    // A guest already has an account in the database; adding an email keeps all of it.
-    // Supabase sets the password only after the email is confirmed, so that comes second.
+    // A guest already has an account in the database; adding an email and password keeps all of it.
+    // With "Confirm email" off in Supabase this finishes at once; with it on, a link comes first.
     if (guest()) return head('Keep your progress', 'Add your email and your guest XP, streak and GD cards become your account.', 'happy') +
       '<form data-form="upgrade" novalidate>' +
         field('name', 'Your name', 'text', 'name', ' maxlength="40"') +
         field('email', 'Email', 'email', 'email') +
-        msg() + '<button class="cp__btn acct__go" type="submit">Email me a link</button></form>' +
-      '<p class="acct__small">Open the link, then choose a password.</p>' +
+        field('password', 'Password (8 or more characters)', 'password', 'new-password', ' minlength="8"') +
+        msg() + '<button class="cp__btn acct__go" type="submit">Create account</button></form>' +
       '<p class="acct__small">By continuing you agree to the <a class="acct__lnk" href="terms.html" target="_blank">Terms</a> and <a class="acct__lnk" href="privacy.html" target="_blank">Privacy policy</a>.</p>' +
       '<p class="acct__alt">' + swap('signin', 'Already have an account? Log in') + '</p>';
     return head('Save your progress', 'Free. Your streak, XP and GD cards stay with you on any device.', 'happy') +
@@ -266,7 +266,7 @@
     var f = e.target, kind = f.dataset.form, val = function (n) { return (f.elements[n] && f.elements[n].value || '').trim(); };
     var email = val('email'), pass = f.elements.password ? f.elements.password.value : '';
     if (f.elements.email && !/^\S+@\S+\.\S+$/.test(email)) return fail(f, 'Enter a valid email address.');
-    if ((kind === 'signup' || kind === 'newpass') && pass.length < 8) return fail(f, 'Use at least 8 characters for your password.');
+    if ((kind === 'signup' || kind === 'upgrade' || kind === 'newpass') && pass.length < 8) return fail(f, 'Use at least 8 characters for your password.');
     if (kind === 'signin' && !pass) return fail(f, 'Enter your password.');
     if ((kind === 'signup' || kind === 'upgrade') && !val('name')) return fail(f, 'Tell us your name; it shows in the league.');
     busy(f, true);
@@ -288,6 +288,14 @@
       sb.auth.updateUser({ email: email, data: { display_name: name } }, { emailRedirectTo: here }).then(function (r) {
         if (r.error) return fail(f, r.error.message);
         sb.from('profiles').update({ display_name: name }).eq('id', session.user.id).then(function () { loadMe(); });
+        var u = r.data && r.data.user;
+        if (u && u.email && u.email.toLowerCase() === email.toLowerCase()) {
+          // No confirmation needed: the email is already on the account, so set the password now.
+          return sb.auth.updateUser({ password: pass }).then(function (p) {
+            if (p.error) return fail(f, p.error.message);
+            show('account');
+          });
+        }
         localStorage.setItem(SETPASS, '1');
         checkText = 'We sent a link to ' + email + '. Open it on this device, then choose a password. Your guest progress stays with you.';
         show('check');
