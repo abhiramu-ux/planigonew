@@ -20,3 +20,6 @@ video/*/history/
 .env
 .env.*
 !.env.example
+
+# Copies of the lesson videos, ready to drag into Supabase Storage
+supabase-upload/

@@ -24,6 +24,18 @@ create table if not exists public.profiles (
   freezes         integer not null default 1 check (freezes between 0 and 2),
   created_at      timestamptz not null default now()
 );
+-- A profiles table made earlier (by another version or a Supabase starter) keeps its own
+-- columns; "if not exists" adds the ones Planigo needs without touching the rest.
+alter table public.profiles add column if not exists display_name    text not null default '' check (char_length(display_name) <= 40);
+alter table public.profiles add column if not exists friend_code     text not null unique default upper(substr(md5(gen_random_uuid()::text), 1, 8));
+alter table public.profiles add column if not exists plan            text not null default 'free' check (plan in ('free', 'season', 'pro'));
+alter table public.profiles add column if not exists plan_expires_at timestamptz;
+alter table public.profiles add column if not exists xp              integer not null default 0 check (xp >= 0);
+alter table public.profiles add column if not exists streak          integer not null default 0 check (streak >= 0);
+alter table public.profiles add column if not exists best_streak     integer not null default 0 check (best_streak >= 0);
+alter table public.profiles add column if not exists last_played_on  date;
+alter table public.profiles add column if not exists freezes         integer not null default 1 check (freezes between 0 and 2);
+alter table public.profiles add column if not exists created_at      timestamptz not null default now();
 
 create table if not exists public.cases (
   slug       text primary key,
@@ -55,6 +67,13 @@ create table if not exists public.case_plays (
   played_on    date not null default ((now() at time zone 'Asia/Kolkata')::date),
   completed_at timestamptz not null default now()
 );
+alter table public.case_plays add column if not exists reasons      text[] not null default '{}';
+alter table public.case_plays add column if not exists reflection   text not null default '' check (char_length(reflection) <= 240);
+alter table public.case_plays add column if not exists xp           integer not null default 0;
+alter table public.case_plays add column if not exists profile_name text;
+alter table public.case_plays add column if not exists dims         jsonb;
+alter table public.case_plays add column if not exists played_on    date not null default ((now() at time zone 'Asia/Kolkata')::date);
+alter table public.case_plays add column if not exists completed_at timestamptz not null default now();
 create index if not exists case_plays_user_idx on public.case_plays (user_id, completed_at desc);
 create index if not exists case_plays_week_idx on public.case_plays (played_on, user_id);
 
