@@ -13,7 +13,7 @@
   var remembered = null;
   try { remembered = sessionStorage.getItem('planigo-case'); } catch (e) {}
 
-  var CASE = bySlug(hashSlug() || remembered) || CASES[0];
+  var CASE = bySlug(hashSlug() || remembered) || (window.PlanigoFit && window.PlanigoAbout ? window.PlanigoFit.rank(CASES, window.PlanigoAbout.get(), [])[0] : null) || CASES[0];
   var D, FLOW;
   function buildFlow() {
     D = CASE.decisions.length;
@@ -31,6 +31,10 @@
 
   function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // The onboarding profile (onboard.js + about-fit.js); every use falls back when there is none.
+  var Fit = window.PlanigoFit;
+  function about() { return window.PlanigoAbout && Fit ? window.PlanigoAbout.get() : null; }
+  function ranked() { return Fit ? Fit.rank(CASES, about(), []) : CASES; }
   function snd(name) { if (window.PlanigoSound) window.PlanigoSound.play(name); }
   function gogo(mood, cls) { return '<span class="gogo ' + (cls || '') + '">' + window.Gogo.svg(mood) + '</span>'; }
   function matched() { var m = 0; CASE.decisions.forEach(function (d, i) { if (state.picks[i] === d.real) m++; }); return m; }
@@ -62,16 +66,20 @@
   var S = {};
 
   S.cover = function () {
+    var A = about(), forYou = Fit ? Fit.coverLine(CASE, A) : null;
+    var pace = A && Fit ? Fit.pace(A.examDate, Fit.todayISO(), CASES.length, 0) : null;
+    var hi = A && A.name ? 'Hi ' + esc(Fit.firstName(A.name)) + ', I\'m Gogo.' : 'Hi, I\'m Gogo.';
     return '<div class="cp__cover">' +
       gogo('wave', 'cp__gogo') +
       '<p class="cp__k">' + (CASE === CASES[0] ? 'Today\'s case' : 'Case') + (CASE.free ? ' · Free' : '') + '</p>' +
       '<h3 class="cp__h cp__h--xl">' + esc(CASE.company) + ', ' + CASE.year + '</h3>' +
+      (forYou ? '<p class="cp__for">' + esc(forYou) + '</p>' : '') +
       '<p class="cp__p">' + esc(CASE.tagline) + '</p>' +
-      '<div class="cp__meta"><span class="cp__chip cp__chip--amber">' + CASE.minutes + ' min</span><span class="cp__chip">' + D + ' decisions</span>' +
+      '<div class="cp__meta">' + (pace ? '<span class="cp__chip cp__chip--amber">' + esc(pace.label) + '</span>' : '') + '<span class="cp__chip cp__chip--amber">' + CASE.minutes + ' min</span><span class="cp__chip">' + D + ' decisions</span>' +
         (CASE.lessons.length > 1 ? '<span class="cp__chip">' + CASE.lessons.length + ' video lessons</span>' : '') +
         '<span class="cp__chip">You: ' + esc(CASE.role) + '</span></div>' +
       '</div>' +
-      '<p class="cp__p">Hi, I\'m Gogo. I\'ll sit with you through this one. Ready to make ' + esc(who()) + '\'s calls?</p>' +
+      '<p class="cp__p">' + hi + ' I\'ll sit with you through this one. Ready to make ' + esc(who()) + '\'s calls?</p>' +
       foot(next('Start the case'));
   };
 
@@ -193,8 +201,10 @@
   }
 
   S.outcome = function () {
+    var A = about(), gut = A && A.gut && A.gut.slug === CASE.slug && CASE.gut ? CASE.gut.options.filter(function (o) { return o.v === A.gut.pick; })[0] : null;
     return '<p class="cp__k">What happened next</p>' +
       '<h3 class="cp__h">' + esc(CASE.outcomeTitle) + '</h3>' +
+      (gut ? '<p class="cp__gut">Before you started, your gut said: <b>' + esc(gut.label) + '</b>. Did it hold up?</p>' : '') +
       '<ol class="cp__tl">' + CASE.outcome.map(function (o) { return '<li><small>' + esc(o.t) + '</small><p>' + o.p + '</p></li>'; }).join('') + '</ol>' +
       foot(next('The takeaway'));
   };
@@ -240,11 +250,11 @@
   };
 
   S.gd = function () {
-    var P = profile(), m = matched(), g = CASE.gd;
+    var P = profile(), m = matched(), g = CASE.gd, A = about(), stage = A && Fit ? A.stage : null;
     var li = g.pro.map(function (p) { return '<li><i>' + ic('plus') + '</i><span>' + esc(p) + '</span></li>'; }).join('') +
       g.con.map(function (p) { return '<li><i class="r">' + ic('minus') + '</i><span>' + esc(p) + '</span></li>'; }).join('') +
-      '<li><i class="q">' + ic('help') + '</i><span>Panel may ask: <b>' + esc(g.ask) + '</b></span></li>';
-    var more = CASES.filter(function (c) { return c !== CASE; });
+      '<li><i class="q">' + ic('help') + '</i><span>' + esc(stage ? Fit.asker(stage) : 'A panel may ask') + ': <b>' + esc(stage ? Fit.askFor(CASE, stage) : g.ask) + '</b></span></li>';
+    var more = ranked().filter(function (c) { return c !== CASE; });
     return '<p class="cp__k">Case complete</p>' +
       '<h3 class="cp__h">Your GD card is ready.</h3>' +
       '<div class="cp__gd"><div class="cp__gd__h"><b>GD card · ' + esc(CASE.company) + '</b><span class="cp__chip cp__chip--amber">' + esc(CASE.takeaway.concept) + '</span></div><ul class="cp__fb">' + li + '</ul></div>' +
@@ -321,6 +331,9 @@
         var path = L.media || 'lessons/' + L.file, mp4 = url(path + '.mp4');
         return fetch(mp4, { method: 'HEAD' }).then(function (h) { if (h.ok) bucket[L.file] = { mp4: mp4, jpg: url(path + '.jpg') }; }, function () {});
       })).then(function () {
+        // A database copy saved before the onboarding fields existed keeps this file's ones.
+        ['sector', 'forYou', 'gut'].forEach(function (k) { if (c[k] == null && mine[k] != null) c[k] = mine[k]; });
+        if (c.gd && !c.gd.askFor && mine.gd && mine.gd.askFor) c.gd.askFor = mine.gd.askFor;
         CASES[CASES.indexOf(mine)] = c;
         if (CASE === mine) { CASE = c; if (state.at === 0) render(false); }
       });
@@ -331,7 +344,7 @@
   var picker = document.getElementById('case-picker');
   function drawPicker() {
     if (!picker) return;
-    picker.innerHTML = CASES.map(function (c) {
+    picker.innerHTML = ranked().map(function (c) {
       var on = c.slug === CASE.slug;
       return '<button type="button" class="cpick__b' + (on ? ' on' : '') + '" data-case="' + c.slug + '" aria-pressed="' + on + '">' +
         '<span class="cp-rail__logo" style="background:' + c.logo.color + '">' + esc(c.logo.letter) + '</span>' +
@@ -501,6 +514,11 @@
   function isOpen() { return document.body.classList.contains('case-open'); }
   function openCase(fromHistory) {
     if (isOpen() || !panel) return;
+    // First play on this browser: Gogo's questions come first (shared #case links skip them).
+    if (!fromHistory && window.PlanigoAbout && !window.PlanigoAbout.seen()) {
+      window.PlanigoAbout.open({ onDone: function (slug) { if (slug) pick(slug, true); drawPicker(); openCase(); } });
+      return;
+    }
     if (!fromHistory) snd('hello');
     lastFocus = document.activeElement;
     document.body.classList.add('case-open');
@@ -537,6 +555,8 @@
     e.preventDefault();
     openCase();
   });
+
+  window.PlanigoCase = { pick: function (slug) { pick(slug); drawPicker(); }, open: function () { openCase(); } };
 
   drawPicker();
   drawHead();

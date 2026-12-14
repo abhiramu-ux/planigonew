@@ -112,6 +112,16 @@
   };
 
   var league = null, cards = null;
+  // "Your profile": the onboarding answers (onboard.js), with a way back into the questions.
+  function aboutSection() {
+    var A = window.PlanigoAbout && window.PlanigoAbout.get(), F = window.PlanigoFit;
+    if (!F || !window.PlanigoAbout) return '';
+    var btn = '<button type="button" class="acct__swap" data-act="about">' + (A && A.stage ? 'Change my answers' : 'Tell Gogo about you (1 min)') + '</button>';
+    if (!A || !A.stage) return '<div class="acct__guest"><p>Answer a few quick questions and Gogo picks and frames cases for you.</p>' + btn + '</div>';
+    var p = F.pace(A.examDate, F.todayISO(), (window.PLANIGO_CASES || []).length, 0);
+    return '<section class="acct__sec" aria-labelledby="acct-ab"><h3 id="acct-ab">Your profile</h3>' +
+      '<p class="acct__small">' + esc(A.name || 'No name yet') + ' · ' + esc(F.stageShort(A.stage)) + (p ? ' · ' + esc(p.label) : '') + '</p>' + btn + '</section>';
+  }
   V.account = function () {
     if (!me) return head('Your account', 'Loading…', 'happy');
     var plan = me.plan === 'free' ? 'Free plan' :
@@ -124,6 +134,8 @@
         '<div><b>' + me.xp + '</b><span>Total XP</span></div>' +
         '<div><b>' + me.freezes + '</b><span>Streak ' + (me.freezes === 1 ? 'freeze' : 'freezes') + '</span></div>' +
       '</div>';
+
+    html += aboutSection();
 
     if (g) html += '<div class="acct__guest"><p>Create a free account to keep this on any device and join your batch\'s league. Nothing you\'ve done is lost.</p>' +
       '<button type="button" class="cp__btn acct__go" data-view="signup">Create a free account</button></div>';
@@ -178,9 +190,27 @@
     return sb.rpc('me').then(function (r) {
       if (r.error) return;
       me = r.data; paintNav(); fire('planigo:me', me);
+      syncAbout();
       if (dlg.open && view === 'account') draw(false);
     });
   }
+  // The newer of this browser's answers and the account's wins; the other side is brought up to date.
+  var aboutTimer = 0;
+  function saveAbout(a) {
+    if (!session || !a) return Promise.resolve();
+    clearTimeout(aboutTimer); // one save per pause, not one per tap
+    return new Promise(function (done) {
+      aboutTimer = setTimeout(function () { sb.rpc('save_about', { p: a }).then(function () { done(); }, function () { done(); }); }, 600);
+    });
+  }
+  function syncAbout() {
+    var P = window.PlanigoAbout, F = window.PlanigoFit;
+    if (!P || !F || !me) return;
+    var local = P.get(), remote = F.clean(me.about), way = F.syncWay(local, remote);
+    if (way === 'push') saveAbout(local);
+    if (way === 'pull') { try { localStorage.setItem('planigo.about', JSON.stringify(remote)); } catch (e) {} }
+  }
+
   function loadAccount() {
     league = null; cards = null;
     sb.rpc('league').then(function (r) { league = r.data || []; if (view === 'account' && dlg.open) draw(false); });
@@ -302,6 +332,10 @@
     var a = e.target.closest('[data-act]');
     if (!a) return;
     if (a.dataset.act === 'close') dlg.close();
+    if (a.dataset.act === 'about' && window.PlanigoAbout) {
+      dlg.close();
+      window.PlanigoAbout.open({ edit: true, onDone: function (slug) { if (slug && window.PlanigoCase) { window.PlanigoCase.pick(slug); window.PlanigoCase.open(); } } });
+    }
     if (a.dataset.act === 'logout') sb.auth.signOut().then(function () { dlg.close(); });
     if (a.dataset.act === 'copy-code' && me) {
       var line = 'Add me on Planigo: my friend code is ' + me.friend_code + '. ' + here;
@@ -319,6 +353,7 @@
     setTimeout(function () {
       if (event === 'PASSWORD_RECOVERY') { open('newpass'); return; }
       if (s && !s.user.is_anonymous && localStorage.getItem(SETPASS)) { open('newpass'); }
+      if (event === 'SIGNED_OUT') { try { localStorage.removeItem('planigo.about'); } catch (e) {} } // the next person on this computer starts fresh
       if (!s) { me = null; paintNav(); return; }
       loadMe();
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') flushPending();
@@ -348,6 +383,7 @@
       });
     },
     isGuest: guest,
+    saveAbout: saveAbout,
     client: sb
   };
 })();

@@ -36,6 +36,7 @@ alter table public.profiles add column if not exists best_streak     integer not
 alter table public.profiles add column if not exists last_played_on  date;
 alter table public.profiles add column if not exists freezes         integer not null default 1 check (freezes between 0 and 2);
 alter table public.profiles add column if not exists created_at      timestamptz not null default now();
+alter table public.profiles add column if not exists about           jsonb;  -- the onboarding answers (site/onboard.js), written only by save_about()
 
 create table if not exists public.cases (
   slug       text primary key,
@@ -203,6 +204,7 @@ returns json language sql stable security definer set search_path = '' as $$
     'xp',              p.xp,
     'best_streak',     p.best_streak,
     'freezes',         p.freezes,
+    'about',           p.about,
     'played_today',    coalesce(p.last_played_on = t.d, false),
     'streak',          case
                          when p.last_played_on >= t.d - 1 then p.streak
@@ -313,6 +315,49 @@ begin
 end $$;
 
 -- Add a friend by their 8-character code. Both people see each other in the league.
+-- Save the onboarding answers. Only known values are kept (the same lists as site/about-fit.js);
+-- the name also becomes the league name while that is still "Guest" or empty.
+create or replace function public.save_about(p jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uid    uuid := auth.uid();
+  v_name text;
+  v      jsonb;
+begin
+  if uid is null then raise exception 'Log in first.'; end if;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'That profile could not be read.'; end if;
+  v_name := left(btrim(regexp_replace(coalesce(p ->> 'name', ''), '\s+', ' ', 'g')), 40);
+  v := jsonb_build_object(
+    'v',        1,
+    'name',     v_name,
+    'age',      case when p ->> 'age' in ('u18', '18-21', '22-25', '26-30', '31+') then p ->> 'age' end,
+    'stage',    case when p ->> 'stage' in ('school', 'college', 'prep', 'mba', 'jobhunt', 'work', 'business', 'curious') then p ->> 'stage' end,
+    'goals',    coalesce((
+                  select jsonb_agg(g order by n) from (
+                    select g, min(n) as n
+                    from jsonb_array_elements_text(case when jsonb_typeof(p -> 'goals') = 'array' then p -> 'goals' else '[]'::jsonb end) with ordinality as t(g, n)
+                    where g in ('gdpi', 'placement', 'work', 'startup', 'news')
+                    group by g order by min(n) limit 2
+                  ) x), '[]'::jsonb),
+    'examDate', case when p ->> 'examDate' ~ '^\d{4}-\d{2}-\d{2}$' then p ->> 'examDate' end,
+    'sectors',  coalesce((
+                  select jsonb_agg(g order by n) from (
+                    select g, min(n) as n
+                    from jsonb_array_elements_text(case when jsonb_typeof(p -> 'sectors') = 'array' then p -> 'sectors' else '[]'::jsonb end) with ordinality as t(g, n)
+                    where g in ('telecom', 'fmcg', 'travel', 'fintech', 'retail', 'tech', 'auto', 'media')
+                    group by g
+                  ) x), '[]'::jsonb),
+    'gut',      case when jsonb_typeof(p -> 'gut') = 'object' and jsonb_typeof(p -> 'gut' -> 'slug') = 'string' and jsonb_typeof(p -> 'gut' -> 'pick') = 'string'
+                     then jsonb_build_object('slug', left(p -> 'gut' ->> 'slug', 40), 'pick', left(p -> 'gut' ->> 'pick', 20)) end,
+    'skipped',  case when jsonb_typeof(p -> 'skipped') = 'boolean' then (p -> 'skipped')::boolean else false end,
+    'at',       case when jsonb_typeof(p -> 'at') = 'number' then p -> 'at' else to_jsonb(floor(extract(epoch from now()) * 1000)) end
+  );
+  update public.profiles
+     set about = v,
+         display_name = case when v_name <> '' and display_name in ('', 'Guest') then v_name else display_name end
+   where id = uid;
+end $$;
+
 create or replace function public.add_friend(p_code text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
@@ -392,6 +437,7 @@ grant  execute on function public.complete_case(text, smallint[], text[], text, 
 grant  execute on function public.add_friend(text)        to authenticated;
 grant  execute on function public.remove_friend(text)     to authenticated;
 grant  execute on function public.league()                to authenticated;
+grant  execute on function public.save_about(jsonb)        to authenticated;
 
 -- Giving someone Pro (until payments are wired up), run as admin in the SQL Editor:
 --   update public.profiles set plan = 'pro', plan_expires_at = now() + interval '1 year'

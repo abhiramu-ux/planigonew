@@ -15,6 +15,24 @@ window.PLANIGO_CASES = [
     role: 'Head of Strategy',
     minutes: 12,
     free: true,
+    // onboarding: the industry, a cover line for each kind of player, and the gut call (about-fit.js)
+    sector: 'telecom',
+    forYou: {
+      school: 'Your phone data is cheap because of this launch. Find out how it happened.',
+      college: 'The price war every GD on telecom comes back to. Make the calls yourself.',
+      prep: 'Pricing, market share and regulators in one case: a GD-PI favourite.',
+      work: 'How do you win customers who are happy where they are? Jio found out.',
+      business: 'You built something huge and nobody uses it yet. Sound familiar?',
+      any: 'The launch that made mobile data cheap for all of India.'
+    },
+    gut: {
+      ask: 'Jio gives 4G data away free for months. Gut call?',
+      options: [
+        { v: 'brilliant', label: 'Brilliant', mood: 'cheer', line: 'Bold! Hold that thought. You\'ll make this call soon.' },
+        { v: 'reckless', label: 'Reckless', mood: 'oops', line: 'Careful type. Let\'s see if the numbers back you.' },
+        { v: 'depends', label: 'Depends', mood: 'think', line: 'On what, exactly? The case will push you to say.' }
+      ]
+    },
     context: [
       { k: 'September 2016', h: 'You run strategy at Reliance Jio.', p: 'Reliance has spent about <b>₹1.5 lakh crore</b> building a 4G-only network that reaches most of India. Launch is days away.', mood: 'wave' },
       { k: 'The market', h: 'Three big rivals already own the customer.', p: '<b>Airtel, Vodafone and Idea</b> hold most of India\'s mobile users. Data is expensive, so most people use very little of it and stick to voice calls.', mood: 'think' },
@@ -173,7 +191,8 @@ window.PLANIGO_CASES = [
     gd: {
       pro: ['100 million users in 170 days', 'Made cheap mobile data normal across India', 'Brought feature-phone users onto 4G'],
       con: ['Rivals called it predatory pricing', 'The market shrank to three private players'],
-      ask: 'Is giving a product away free a fair way to compete?'
+      ask: 'Is giving a product away free a fair way to compete?',
+      askFor: { work: 'Would you give your product away free to win customers?', business: 'How long can you afford to give it away free?' }
     },
     sources: 'Reliance Industries announcements and AGMs (2016 to 2017), TRAI subscriber data, news reports.'
   },
@@ -190,6 +209,23 @@ window.PLANIGO_CASES = [
     role: 'Head of the Maggi business',
     minutes: 11,
     free: true,
+    sector: 'fmcg',
+    forYou: {
+      school: 'The noodles you grew up on vanished from shops. Here is why.',
+      college: 'A brand crisis case every marketing GD loves to bring up.',
+      prep: 'Crisis, trust and regulators: a GD-PI topic panels keep asking about.',
+      work: 'What do you say when a report says your product is unsafe?',
+      business: 'One lab report can sink a brand. How would you save yours?',
+      any: 'The ban that pulled India\'s favourite noodles off every shelf.'
+    },
+    gut: {
+      ask: 'A lab says your noodles have too much lead. You believe they\'re safe. Recall them?',
+      options: [
+        { v: 'recall', label: 'Recall everything', mood: 'cool', line: 'Expensive but clean. Hold that thought for the case.' },
+        { v: 'fight', label: 'Fight the report', mood: 'oops', line: 'Brave. Let\'s see how the public takes it.' },
+        { v: 'depends', label: 'Depends', mood: 'think', line: 'On what? The case makes you choose fast.' }
+      ]
+    },
     context: [
       { k: 'May 2015', h: 'You run Maggi at Nestlé India.', p: 'Maggi is India\'s instant noodle, with <b>nearly 80% of the market</b>. For many families it is the two-minute meal they grew up on.', mood: 'wave' },
       { k: 'The report', h: 'A state lab says Maggi is unsafe.', p: 'Food inspectors in Uttar Pradesh report <b>lead above the legal limit</b>, and question the "No added MSG" line on the pack. TV channels run the story all day.', mood: 'think' },
@@ -323,7 +359,8 @@ window.PLANIGO_CASES = [
     gd: {
       pro: ['A nationwide recall within days', 'Independent tests cleared the noodles', 'Won back about 60% of the market'],
       con: ['Early messages were seen as defensive', 'About ₹320 crore lost and a first quarterly loss in 30 years'],
-      ask: 'Should a company recall a product it believes is safe?'
+      ask: 'Should a company recall a product it believes is safe?',
+      askFor: { work: 'How would you handle a safety scare about our product?', business: 'Would you recall stock you believe is safe?' }
     },
     sources: 'Nestlé India statements and annual report (2015), FSSAI order of 5 June 2015, Bombay High Court order of 13 August 2015, news reports.'
   },
@@ -340,6 +377,23 @@ window.PLANIGO_CASES = [
     role: 'Co-founder',
     minutes: 11,
     free: true,
+    sector: 'travel',
+    forYou: {
+      school: 'Ever flown IndiGo? It started with zero planes and a huge order.',
+      college: 'How a late, no-frills airline became India\'s biggest. A great GD example.',
+      prep: 'Low-cost strategy and market power: a GD-PI topic with real numbers.',
+      work: 'Doing one thing very well beat doing everything. See how.',
+      business: 'Entering a market where everyone loses money. Would you dare?',
+      any: 'How the airline with no free meals ended up flying most of India.'
+    },
+    gut: {
+      ask: 'No planes yet, and you order 100 at once. Gut call?',
+      options: [
+        { v: 'genius', label: 'Genius', mood: 'cheer', line: 'Big bet! Hold that thought. It\'s your first decision.' },
+        { v: 'crazy', label: 'Crazy', mood: 'oops', line: 'Fair worry. The case shows how they paid for it.' },
+        { v: 'depends', label: 'Depends', mood: 'think', line: 'On the price per plane, maybe? You\'ll see.' }
+      ]
+    },
     context: [
       { k: '2005', h: 'You are starting a new Indian airline.', p: 'InterGlobe, a travel company, wants its own airline. Indians are flying more every year, and <b>low fares</b> are bringing in people who used to take the train.', mood: 'wave' },
       { k: 'The market', h: 'The sky is getting crowded.', p: '<b>Jet Airways and Indian Airlines</b> lead. Kingfisher sells luxury; Air Deccan and SpiceJet sell cheap tickets. Most of them lose money.', mood: 'think' },
@@ -474,7 +528,8 @@ window.PLANIGO_CASES = [
     gd: {
       pro: ['India\'s largest airline within six years of its first flight', 'Made punctuality its brand', 'Kept costs low with one plane type and a young fleet'],
       con: ['Sale-and-leaseback gains flattered early profits', 'Its size leaves Indian flyers with fewer choices'],
-      ask: 'Is it good for passengers when one airline carries most of a country\'s flyers?'
+      ask: 'Is it good for passengers when one airline carries most of a country\'s flyers?',
+      askFor: { work: 'What should we stop doing so we do one thing well?', business: 'Would you order big before you have a single customer?' }
     },
     sources: 'IndiGo (InterGlobe Aviation) prospectus (2015) and announcements, Airbus press releases (2005, 2011, 2023), DGCA traffic data, news reports.'
   }
