@@ -37,6 +37,7 @@ alter table public.profiles add column if not exists last_played_on  date;
 alter table public.profiles add column if not exists freezes         integer not null default 1 check (freezes between 0 and 2);
 alter table public.profiles add column if not exists created_at      timestamptz not null default now();
 alter table public.profiles add column if not exists about           jsonb;  -- the onboarding answers (site/onboard.js), written only by save_about()
+alter table public.profiles add column if not exists avatar_path     text;   -- the profile photo in the private "avatars" bucket, set only by set_avatar()
 
 create table if not exists public.cases (
   slug       text primary key,
@@ -103,6 +104,32 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('media', 'media', true, 52428800, array['video/mp4', 'image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update
   set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- Profile photos: a PRIVATE bucket. The site makes each photo a 256px square before upload.
+-- A photo can be seen only by its owner and their league friends, through links that expire.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 1048576, array['image/webp', 'image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- Each person writes only inside their own folder, <user id>/..., and guests can't upload.
+drop policy if exists "avatars: own folder upload" on storage.objects;
+create policy "avatars: own folder upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text
+              and coalesce((select auth.jwt() ->> 'is_anonymous')::boolean, false) = false);
+drop policy if exists "avatars: own folder change" on storage.objects;
+create policy "avatars: own folder change" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "avatars: own folder delete" on storage.objects;
+create policy "avatars: own folder delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+-- Seeing (and so getting a link to) a photo: your own, or a league friend's.
+drop policy if exists "avatars: me and my friends see" on storage.objects;
+create policy "avatars: me and my friends see" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (select 1 from public.friends f
+                where f.user_id = (select auth.uid()) and f.friend_id::text = (storage.foldername(name))[1])));
 
 -- ─────────────────────────────────────────────────────────────── new users
 
@@ -205,6 +232,7 @@ returns json language sql stable security definer set search_path = '' as $$
     'best_streak',     p.best_streak,
     'freezes',         p.freezes,
     'about',           p.about,
+    'avatar_path',     p.avatar_path,
     'played_today',    coalesce(p.last_played_on = t.d, false),
     'streak',          case
                          when p.last_played_on >= t.d - 1 then p.streak
@@ -358,6 +386,20 @@ begin
    where id = uid;
 end $$;
 
+-- Set or clear the profile photo. The path must be the caller's own folder and a file name the
+-- site makes (site/photo.js): <user id>/<number>.webp or .jpg. Guests can't have one.
+create or replace function public.set_avatar(p_path text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Log in first.'; end if;
+  if p_path is not null then
+    if public.is_guest(uid) then raise exception 'Create a free account to add a photo.'; end if;
+    if p_path !~ ('^' || uid::text || '/[0-9]{1,15}\.(webp|jpg)$') then raise exception 'That photo could not be saved.'; end if;
+  end if;
+  update public.profiles set avatar_path = p_path where id = uid;
+end $$;
+
 create or replace function public.add_friend(p_code text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
@@ -402,8 +444,10 @@ begin
 end $$;
 
 -- This week's table: you and your friends, by XP earned since Monday (India time).
+-- The return type gained avatar_path, and Postgres can't change that in place: drop, then create.
+drop function if exists public.league();
 create or replace function public.league()
-returns table (display_name text, friend_code text, weekly_xp bigint, is_me boolean)
+returns table (display_name text, friend_code text, weekly_xp bigint, is_me boolean, avatar_path text)
 language sql stable security definer set search_path = '' as $$
   with members as (
     select auth.uid() as id
@@ -414,11 +458,12 @@ language sql stable security definer set search_path = '' as $$
   select p.display_name,
          p.friend_code,
          coalesce(sum(cp.xp), 0)::bigint as weekly_xp,
-         p.id = auth.uid() as is_me
+         p.id = auth.uid() as is_me,
+         p.avatar_path
     from members m
     join public.profiles p on p.id = m.id
     left join public.case_plays cp on cp.user_id = p.id and cp.played_on >= (select start from wk)
-   group by p.id, p.display_name, p.friend_code
+   group by p.id, p.display_name, p.friend_code, p.avatar_path
    order by weekly_xp desc, p.display_name;
 $$;
 
@@ -438,6 +483,8 @@ grant  execute on function public.add_friend(text)        to authenticated;
 grant  execute on function public.remove_friend(text)     to authenticated;
 grant  execute on function public.league()                to authenticated;
 grant  execute on function public.save_about(jsonb)        to authenticated;
+revoke execute on function public.set_avatar(text)        from public, anon;
+grant  execute on function public.set_avatar(text)        to authenticated;
 
 -- Giving someone Pro (until payments are wired up), run as admin in the SQL Editor:
 --   update public.profiles set plan = 'pro', plan_expires_at = now() + interval '1 year'

@@ -43,7 +43,7 @@
         b.setAttribute('aria-label', 'Playing as a guest: save your progress');
         b.classList.add('is-in');
       } else if (session) {
-        b.innerHTML = '<span class="acct-av" aria-hidden="true">' + esc(initials(me && me.display_name)) + '</span><span>' + esc(firstName()) + '</span>';
+        b.innerHTML = av(me && me.avatar_path, me && me.display_name) + '<span>' + esc(firstName()) + '</span>';
         b.setAttribute('aria-label', 'Your account');
         b.classList.add('is-in');
       } else {
@@ -112,6 +112,100 @@
   };
 
   var league = null, cards = null;
+
+  /* ── profile photos (private "avatars" bucket; photo.js does the image work) ── */
+  var urls = {};            // storage path → signed link (good for an hour)
+  var crop = null;          // the photo being cropped: { img, src, w, h, p }
+  var CROP = 260;           // the crop frame, in CSS px
+  function av(path, name, cls) {
+    var u = path && urls[path];
+    return '<span class="acct-av' + (cls ? ' ' + cls : '') + (u ? ' acct-av--img' : '') + '" aria-hidden="true">' +
+      (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : esc(initials(name))) + '</span>';
+  }
+  // Ask Supabase for links to the photos we may see. The bucket's rules decide which those are.
+  function sign(paths) {
+    var need = paths.filter(function (p, i) { return p && !urls[p] && paths.indexOf(p) === i; });
+    if (!need.length) return;
+    sb.storage.from('avatars').createSignedUrls(need, 3600).then(function (r) {
+      (r.data || []).forEach(function (x) { if (x.signedUrl && x.path) urls[x.path] = x.signedUrl; });
+      paintNav();
+      if (dlg.open && view === 'account') draw(false);
+    });
+  }
+  function photoRow() {
+    if (guest()) return '<p class="acct__small acct__photo-note">Create a free account to add a profile photo.</p>';
+    var has = !!me.avatar_path;
+    return '<div class="acct__photo">' + av(me.avatar_path, me.display_name, 'acct-av--lg') +
+      '<div class="acct__photo-b"><label class="acct__swap acct__file">' + (has ? 'Change photo' : 'Add a photo') +
+        '<input type="file" accept="image/*" data-act="pick-photo" class="sr-only"></label>' +
+        (has ? '<button type="button" class="acct__swap acct__swap--dim" data-act="remove-photo">Remove</button>' : '') +
+        '<span class="acct__small">Only you and your league friends see it.</span></div></div>';
+  }
+  V.photo = function () {
+    if (!crop) return V.account();
+    var p = crop.p, z = p.scale / (CROP / Math.min(crop.w, crop.h));
+    return head('Fit your photo', 'Drag to move it, zoom to fill the circle.', 'cool') +
+      '<div class="acct__crop" style="--crop:' + CROP + 'px" data-crop tabindex="0" aria-label="Photo. Arrow keys move it, plus and minus zoom.">' +
+        '<img src="' + esc(crop.src) + '" alt="" draggable="false" style="width:' + (crop.w * p.scale) + 'px;height:' + (crop.h * p.scale) + 'px;transform:translate(' + p.ox + 'px,' + p.oy + 'px)">' +
+      '</div>' +
+      '<div class="acct__zoom"><button type="button" class="ob__icon" data-act="zoom-out" aria-label="Zoom out">' + ic('minus') + '</button>' +
+        '<input type="range" min="1" max="' + window.PlanigoPhoto.MAX_ZOOM + '" step="0.01" value="' + z.toFixed(2) + '" data-act="zoom" aria-label="Zoom">' +
+        '<button type="button" class="ob__icon" data-act="zoom-in" aria-label="Zoom in">' + ic('plus') + '</button></div>' +
+      msg() +
+      '<div class="acct__row acct__row--end"><button type="button" class="cp__btn cp__btn--ghost" data-act="crop-cancel">Cancel</button>' +
+        '<button type="button" class="cp__btn" data-act="crop-save">Save photo</button></div>';
+  };
+  // Move the picture without redrawing the whole view (drag and zoom fire many times a second).
+  function placeCrop() {
+    var img = body.querySelector('[data-crop] img'), p = crop.p;
+    if (!img) return;
+    img.style.width = crop.w * p.scale + 'px'; img.style.height = crop.h * p.scale + 'px';
+    img.style.transform = 'translate(' + p.ox + 'px,' + p.oy + 'px)';
+    var r = body.querySelector('[data-act="zoom"]');
+    if (r) r.value = zoomNow().toFixed(2);
+  }
+  function zoomNow() { return crop.p.scale / (CROP / Math.min(crop.w, crop.h)); }
+  function zoomTo(z) { crop.p = window.PlanigoPhoto.zoomAt(crop.w, crop.h, CROP, crop.p, z); placeCrop(); }
+  function endCrop() { if (crop && crop.src) URL.revokeObjectURL(crop.src); crop = null; }
+  function pickPhoto(file) {
+    var P = window.PlanigoPhoto, bad = P.checkFile(file);
+    if (bad) { note = bad; return draw(false); }
+    P.load(file).then(function (img) {
+      endCrop();
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      crop = { img: img, src: URL.createObjectURL(file), w: w, h: h, p: P.place(w, h, CROP, 1) };
+      show('photo');
+    }, function (e) { note = e.message; draw(false); });
+  }
+  function savePhoto(btn) {
+    var P = window.PlanigoPhoto, uid = session.user.id, old = me.avatar_path;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    P.render(crop.img, P.source(CROP, crop.p)).then(function (out) {
+      var path = P.pathFor(uid, Date.now(), out.type);
+      return sb.storage.from('avatars').upload(path, out.blob, { contentType: out.type, cacheControl: '3600', upsert: false }).then(function (u) {
+        if (u.error) throw u.error;
+        return sb.rpc('set_avatar', { p_path: path }).then(function (r) {
+          if (r.error) { sb.storage.from('avatars').remove([path]); throw r.error; }
+          if (old && old !== path) sb.storage.from('avatars').remove([old]);
+          urls[path] = URL.createObjectURL(out.blob); // show it at once; a signed link replaces it next visit
+          me.avatar_path = path;
+          endCrop(); paintNav(); show('account');
+        });
+      });
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = 'Save photo';
+      note = friendly(e && e.message);
+      var m = body.querySelector('.acct__msg'); if (m) m.textContent = note;
+    });
+  }
+  function removePhoto() {
+    var old = me.avatar_path;
+    sb.rpc('set_avatar', { p_path: null }).then(function (r) {
+      if (r.error) { note = friendly(r.error.message); return draw(false); }
+      if (old) sb.storage.from('avatars').remove([old]);
+      me.avatar_path = null; paintNav(); draw(false);
+    });
+  }
   // "Your profile": the onboarding answers (onboard.js), with a way back into the questions.
   function aboutSection() {
     var A = window.PlanigoAbout && window.PlanigoAbout.get(), F = window.PlanigoFit;
@@ -129,6 +223,7 @@
     var g = guest();
     var html = head(g ? 'Playing as a guest' : esc(me.display_name || 'Your account'),
         g ? 'Your progress is saved on this browser\'s guest account.' : esc(plan) + ' · ' + esc(session.user.email), me.streak ? 'cool' : 'happy') +
+      photoRow() +
       '<div class="cp__score acct__stats">' +
         '<div><b>' + me.streak + '</b><span>Day streak' + (me.played_today ? ', today done' : '') + '</span></div>' +
         '<div><b>' + me.xp + '</b><span>Total XP</span></div>' +
@@ -145,7 +240,7 @@
     if (!league) html += '<p class="acct__small">Loading…</p>';
     else {
       html += '<ol class="acct__lg">' + league.map(function (r, i) {
-        return '<li class="' + (r.is_me ? 'is-me' : '') + '"><span class="acct__rank">' + (i + 1) + '</span><span class="acct-av" aria-hidden="true">' + esc(initials(r.display_name)) + '</span><span class="acct__nm">' + esc(r.display_name || 'Player') + (r.is_me ? ' (you)' : '') + '</span><b>' + r.weekly_xp + ' XP</b></li>';
+        return '<li class="' + (r.is_me ? 'is-me' : '') + '"><span class="acct__rank">' + (i + 1) + '</span>' + av(r.avatar_path, r.display_name) + '<span class="acct__nm">' + esc(r.display_name || 'Player') + (r.is_me ? ' (you)' : '') + '</span><b>' + r.weekly_xp + ' XP</b></li>';
       }).join('') + '</ol>';
       if (league.length < 2) html += '<p class="acct__small">Just you so far. Send your code to your batch; the table resets every Monday.</p>';
     }
@@ -190,6 +285,7 @@
     return sb.rpc('me').then(function (r) {
       if (r.error) return;
       me = r.data; paintNav(); fire('planigo:me', me);
+      if (me && me.avatar_path) sign([me.avatar_path]);
       syncAbout();
       if (dlg.open && view === 'account') draw(false);
     });
@@ -213,7 +309,7 @@
 
   function loadAccount() {
     league = null; cards = null;
-    sb.rpc('league').then(function (r) { league = r.data || []; if (view === 'account' && dlg.open) draw(false); });
+    sb.rpc('league').then(function (r) { league = r.data || []; sign(league.map(function (x) { return x.avatar_path; })); if (view === 'account' && dlg.open) draw(false); });
     sb.from('case_plays').select('case_slug, matched, profile_name, reflection, completed_at, cases(company, year, decisions)')
       .order('completed_at', { ascending: false }).limit(50)
       .then(function (r) {
@@ -334,12 +430,63 @@
     if (localStorage.getItem(PENDING)) dlg.close(); else show('account');
   }
 
+  body.addEventListener('change', function (e) {
+    if (e.target.dataset.act === 'pick-photo' && e.target.files && e.target.files[0]) pickPhoto(e.target.files[0]);
+  });
+  body.addEventListener('input', function (e) {
+    if (e.target.dataset.act === 'zoom' && crop) zoomTo(Number(e.target.value));
+  });
+  // Drag to move; two fingers to pinch; the mouse wheel zooms; arrow keys and +/- for keyboards.
+  var pts = {}, pinch = 0;
+  function nPts() { return Object.keys(pts).length; }
+  function gap() { var k = Object.keys(pts); return Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); }
+  body.addEventListener('pointerdown', function (e) {
+    var f = crop && e.target.closest('[data-crop]');
+    if (!f) return;
+    f.setPointerCapture(e.pointerId);
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (nPts() === 2) pinch = gap();
+  });
+  body.addEventListener('pointermove', function (e) {
+    if (!crop || !pts[e.pointerId]) return;
+    var last = pts[e.pointerId];
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (nPts() === 1) {
+      crop.p = window.PlanigoPhoto.clamp(crop.w, crop.h, CROP, zoomNow(), crop.p.ox + e.clientX - last.x, crop.p.oy + e.clientY - last.y);
+      placeCrop();
+    } else {
+      var g = gap();
+      if (pinch) zoomTo(zoomNow() * g / pinch);
+      pinch = g;
+    }
+  });
+  function lift(e) { delete pts[e.pointerId]; if (nPts() < 2) pinch = 0; }
+  body.addEventListener('pointerup', lift);
+  body.addEventListener('pointercancel', lift);
+  body.addEventListener('wheel', function (e) {
+    if (!crop || !e.target.closest('[data-crop]')) return;
+    e.preventDefault();
+    zoomTo(zoomNow() * (e.deltaY < 0 ? 1.08 : 1 / 1.08));
+  }, { passive: false });
+  body.addEventListener('keydown', function (e) {
+    if (!crop || !e.target.closest('[data-crop]')) return;
+    var d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+    if (d) { e.preventDefault(); crop.p = window.PlanigoPhoto.clamp(crop.w, crop.h, CROP, zoomNow(), crop.p.ox + d[0], crop.p.oy + d[1]); placeCrop(); }
+    if (e.key === '+' || e.key === '=') zoomTo(zoomNow() + 0.25);
+    if (e.key === '-') zoomTo(zoomNow() - 0.25);
+  });
+
   body.addEventListener('click', function (e) {
     var v = e.target.closest('[data-view]');
     if (v) { show(v.dataset.view); return; }
     var a = e.target.closest('[data-act]');
     if (!a) return;
     if (a.dataset.act === 'close') dlg.close();
+    if (a.dataset.act === 'remove-photo') removePhoto();
+    if (a.dataset.act === 'crop-cancel') { endCrop(); show('account'); }
+    if (a.dataset.act === 'crop-save' && crop) savePhoto(a);
+    if (a.dataset.act === 'zoom-in' && crop) zoomTo(zoomNow() + 0.25);
+    if (a.dataset.act === 'zoom-out' && crop) zoomTo(zoomNow() - 0.25);
     if (a.dataset.act === 'about' && window.PlanigoAbout) {
       dlg.close();
       window.PlanigoAbout.open({ edit: true, onDone: function (slug) { if (slug && window.PlanigoCase) { window.PlanigoCase.pick(slug); window.PlanigoCase.open(); } } });
@@ -351,6 +498,7 @@
     }
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // backdrop
+  dlg.addEventListener('close', function () { endCrop(); });
   navBtns.forEach(function (b) { b.addEventListener('click', function () { open(); }); });
 
   sb.auth.onAuthStateChange(function (event, s) {

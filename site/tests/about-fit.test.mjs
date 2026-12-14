@@ -145,3 +145,24 @@ test('firstName trims and falls back', () => {
   assert.equal(F.firstName('   '), '');
   assert.equal(F.firstName(null), '');
 });
+
+// The themed calendar on the exam-date question (onboard.js)
+test('month lays out a month from Sunday', () => {
+  const m = F.month(2027, 0); // January 2027 starts on a Friday
+  assert.equal(m.label, 'January 2027');
+  assert.equal(m.lead, 5);
+  assert.equal(m.days.length, 31);
+  assert.equal(m.days[0], '2027-01-01');
+  assert.equal(m.days[30], '2027-01-31');
+  assert.equal(F.month(2028, 1).days.length, 29, 'leap February');
+});
+
+test('shiftMonth wraps across years', () => {
+  assert.deepEqual(F.shiftMonth(2026, 11, 1), [2027, 0]);
+  assert.deepEqual(F.shiftMonth(2027, 0, -1), [2026, 11]);
+});
+
+test('niceDate', () => {
+  assert.equal(F.niceDate('2027-01-24'), 'Sunday, 24 January 2027');
+  assert.equal(F.niceDate('bad'), '');
+});

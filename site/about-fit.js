@@ -130,6 +130,22 @@
   var SHORT = { school: 'In school', college: 'In college', prep: 'Preparing for an MBA entrance', mba: 'Doing an MBA', jobhunt: 'Looking for a job', work: 'Working', business: 'Running a business', curious: 'Curious about business' };
   function stageShort(stage) { return SHORT[stage] || 'Here to learn'; }
 
+  // The calendar on the exam-date question: one month at a time, weeks starting on Sunday.
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function month(y, m) {
+    var count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), days = [];
+    for (var d = 1; d <= count; d++) days.push(y + '-' + pad(m + 1) + '-' + pad(d));
+    return { label: MONTHS[m] + ' ' + y, lead: new Date(Date.UTC(y, m, 1)).getUTCDay(), days: days };
+  }
+  function shiftMonth(y, m, by) { var t = y * 12 + m + by; return [Math.floor(t / 12), ((t % 12) + 12) % 12]; }
+  function niceDate(iso) {
+    if (!isoOk(iso)) return '';
+    var d = new Date(iso + 'T00:00:00Z');
+    return DAYS[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+
   function firstName(name) { return String(name || '').trim().split(/\s+/)[0] || ''; }
 
   // Which way to copy when this browser and the account disagree: 'push' (browser → account),
@@ -189,6 +205,6 @@
   return {
     AGES: AGES, STAGES: STAGES, GOALS: GOALS, SECTORS: SECTORS, QUESTIONS: QUESTIONS,
     clean: clean, group: group, asker: asker, askFor: askFor, coverLine: coverLine, rank: rank,
-    needsDate: needsDate, firstName: firstName, syncWay: syncWay, stageShort: stageShort, pace: pace, react: react, esc: esc, todayISO: todayISO, isoOk: isoOk, question: q
+    needsDate: needsDate, firstName: firstName, month: month, shiftMonth: shiftMonth, niceDate: niceDate, syncWay: syncWay, stageShort: stageShort, pace: pace, react: react, esc: esc, todayISO: todayISO, isoOk: isoOk, question: q
   };
 });

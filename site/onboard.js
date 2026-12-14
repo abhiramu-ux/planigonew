@@ -55,6 +55,44 @@
     if (id === 'gut') { var c = firstCase(); return !!(A.gut && A.gut.pick && c && A.gut.slug === c.slug); }
     return true;
   }
+  /* The exam-date calendar, drawn in the site's own colours (the browser's date box differs on every phone).
+     cal = the month on show; days before today or more than a year away can't be picked. */
+  var cal = null;
+  function lastDay() { return addDays(today(), 365); }
+  function calHTML() {
+    if (!cal) { var start = (A.examDate || today()).split('-'); cal = [Number(start[0]), Number(start[1]) - 1]; }
+    var m = F.month(cal[0], cal[1]), t = today(), last = lastDay();
+    var first = m.days[0], end = m.days[m.days.length - 1];
+    var cells = '';
+    for (var i = 0; i < m.lead; i++) cells += '<span aria-hidden="true"></span>';
+    m.days.forEach(function (d) {
+      var out = d < t || d > last, on = d === A.examDate;
+      cells += '<button type="button" class="ob__day' + (on ? ' on' : '') + (d === t ? ' is-today' : '') + '" data-day="' + d + '"' +
+        (out ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + F.niceDate(d) + '" tabindex="' + (on || (!A.examDate && d === t) ? '0' : '-1') + '">' + Number(d.slice(8)) + '</button>';
+    });
+    return '<div class="ob__cal">' +
+      '<div class="ob__cal-h"><button type="button" class="ob__icon" data-act="cal-prev" aria-label="Previous month"' + (first <= t ? ' disabled' : '') + '>' + ic('back') + '</button>' +
+        '<b id="ob-cal-m" aria-live="polite">' + m.label + '</b>' +
+        '<button type="button" class="ob__icon ob__icon--fwd" data-act="cal-next" aria-label="Next month"' + (end >= last ? ' disabled' : '') + '>' + ic('back') + '</button></div>' +
+      '<div class="ob__cal-w" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
+      '<div class="ob__cal-g" role="group" aria-labelledby="ob-cal-m">' + cells + '</div>' +
+      '<p class="ob__picked">' + (A.examDate ? ic('calendar') + '<span>' + F.niceDate(A.examDate) + '</span>' : '<span>Tap your date. I\'ll plan your cases so you\'re ready.</span>') + '</p>' +
+    '</div>';
+  }
+  function redrawCal(focusDay) {
+    var c = body.querySelector('.ob__cal');
+    if (!c) return;
+    c.outerHTML = calHTML();
+    var f = focusDay && body.querySelector('[data-day="' + focusDay + '"]');
+    if (f) f.focus();
+  }
+  function pickDay(d) {
+    A.examDate = d; A.noDate = false;
+    var nd = body.querySelector('[data-act="nodate"]');
+    if (nd) { nd.classList.remove('on'); nd.setAttribute('aria-pressed', 'false'); }
+    redrawCal(d);
+    react(F.react('exam', d, A));
+  }
   function dateOk(v) { var p = F.isoOk(v) && F.pace(v, today(), 1, 0); return !!(p && p.days <= 365); }
 
   /* ── drawing ─────────────────────────────────────────── */
@@ -75,9 +113,8 @@
     }
     if (id === 'exam') {
       return '<h2 id="ob-q" class="ob__q">' + esc(Q.ask) + '</h2>' +
-        '<label class="ob__field ob__field--date">' + ic('calendar') + '<span class="sr-only">Date</span><input id="ob-date" type="date" min="' + today() + '" max="' + addDays(today(), 365) + '" value="' + esc(A.examDate || '') + '"></label>' +
-        '<button type="button" class="ob__opt ob__opt--sm' + (A.noDate ? ' on' : '') + '" aria-pressed="' + !!A.noDate + '" data-act="nodate"><span class="ob__ic">' + ic('help') + '</span><span class="ob__lb">No date yet</span></button>' +
-        '<p class="ob__hint">I\'ll plan your cases so you\'re ready by then.</p>';
+        calHTML() +
+        '<button type="button" class="ob__opt ob__opt--sm' + (A.noDate ? ' on' : '') + '" aria-pressed="' + !!A.noDate + '" data-act="nodate"><span class="ob__ic">' + ic('help') + '</span><span class="ob__lb">No date yet</span></button>';
     }
     if (id === 'gut') {
       var c = firstCase(), g = c.gut;
@@ -192,15 +229,22 @@
       else if (act === 'next') next();
       else if (act === 'again') { snd('tick'); go(0); }
       else if (act === 'start') { A.skipped = false; save(); var c = firstCase(); finish(c ? c.slug : null); }
+      else if (act === 'cal-prev' || act === 'cal-next') {
+        cal = F.shiftMonth(cal[0], cal[1], act === 'cal-next' ? 1 : -1);
+        snd('tick'); redrawCal();
+        var b = body.querySelector('[data-act="' + act + '"]'); if (b && !b.disabled) b.focus();
+      }
       else if (act === 'nodate') {
         A.noDate = !A.noDate;
-        if (A.noDate) { A.examDate = null; var d = document.getElementById('ob-date'); if (d) d.value = ''; }
+        if (A.noDate) { A.examDate = null; redrawCal(); }
         a.classList.toggle('on', A.noDate); a.setAttribute('aria-pressed', A.noDate);
         snd('tick');
         react(F.react('exam', null, A));
       }
       return;
     }
+    var day = e.target.closest('.ob__day');
+    if (day && !day.disabled) { snd('tick'); pickDay(day.dataset.day); return; }
     var opt = e.target.closest('.ob__opt[data-v]');
     if (!opt) return;
     var id = steps[at], v = opt.dataset.v, Q = F.question(id);
@@ -240,19 +284,22 @@
       var r = F.react('name', A.name, A);
       if (r.line !== say.line) react(r); else refreshNext();
     }
-    if (e.target.id === 'ob-date') {
-      var v = e.target.value || null;
-      A.examDate = v;
-      if (v) {
-        A.noDate = false;
-        var nd = body.querySelector('[data-act="nodate"]');
-        if (nd) { nd.classList.remove('on'); nd.setAttribute('aria-pressed', 'false'); }
-      }
-      react(v ? (dateOk(v) ? F.react('exam', v, A) : { mood: 'oops', line: 'Pick a date in the next year.' }) : F.react('exam', null, A));
-    }
   });
   body.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); next(); }
+    // Arrow keys walk the calendar a day or a week at a time, turning the month when needed.
+    var day = e.target.closest && e.target.closest('.ob__day');
+    var by = day && { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (by) {
+      e.preventDefault();
+      var to = addDays(day.dataset.day, by);
+      if (to < today() || to > lastDay()) return;
+      var p = to.split('-');
+      cal = [Number(p[0]), Number(p[1]) - 1];
+      if (!body.querySelector('[data-day="' + to + '"]')) redrawCal();
+      body.querySelectorAll('.ob__day').forEach(function (b) { b.tabIndex = -1; });
+      var t = body.querySelector('[data-day="' + to + '"]'); if (t) { t.tabIndex = 0; t.focus(); }
+    }
   });
   dlg.addEventListener('cancel', function (e) { e.preventDefault(); skip(); }); // Esc
 
@@ -266,7 +313,7 @@
     // A name from the account fills the first answer.
     var me = window.PlanigoAccount && window.PlanigoAccount.me && window.PlanigoAccount.me();
     if (!A.name && me && me.display_name && me.display_name !== 'Guest') A.name = me.display_name;
-    at = 0;
+    at = 0; cal = null;
     buildSteps();
     say = F.react('name', A.name, A);
     if (!dlg.open) dlg.showModal();
