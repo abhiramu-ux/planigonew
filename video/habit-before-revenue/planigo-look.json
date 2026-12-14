@@ -1,0 +1,34 @@
+{
+  "extends": "midnight",
+  "name": "planigo",
+  "dark": true,
+  "bg": "#0b0a08",
+  "ink": "#f6f1e9",
+  "muted": "#b0a79a",
+  "surface": "#1a1713",
+  "accent": "orange",
+  "colors": {
+    "orange": "#ffb21e",
+    "yellow": "#ffd76a",
+    "green": "#7ee0b5",
+    "red": "#ff7a6b",
+    "blue": "#7cc4ff"
+  },
+  "fonts": {
+    "display": {
+      "family": "Baloo 2",
+      "weight": 700
+    },
+    "body": {
+      "family": "Manrope",
+      "weight": 600
+    }
+  },
+  "background": "glow",
+  "transition": "fade",
+  "caption": {
+    "bg": "rgba(19,17,14,0.88)",
+    "fg": "#f6f1e9",
+    "active": "#ffb21e"
+  }
+}

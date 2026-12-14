@@ -1,0 +1,41 @@
+{
+  "title": "Cost leadership: how IndiGo won India's skies",
+  "theme": "planigo-look.json",
+  "size": "16:9",
+  "voice": "af_heart",
+  "music": true,
+  "captions": true,
+  "watermark": false,
+  "targetSeconds": 60,
+  "defaults": "0.6",
+  "fonts": [
+    {
+      "family": "Baloo 2",
+      "src": "assets/fonts/Baloo2.ttf",
+      "weight": "400 800"
+    },
+    {
+      "family": "Manrope",
+      "src": "assets/fonts/Manrope.ttf",
+      "weight": "200 800"
+    }
+  ],
+  "heard": {
+    "Jio's": [
+      "geo's",
+      "geos"
+    ],
+    "Jio": [
+      "Geo"
+    ],
+    "catch is": [
+      "catches"
+    ],
+    "flew": [
+      "Flu"
+    ],
+    "plane": [
+      "Plan"
+    ]
+  }
+}

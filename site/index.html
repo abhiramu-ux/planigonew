@@ -33,6 +33,7 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 6v8M12 18h.01"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
@@ -54,7 +55,7 @@
     <nav class="nav__links" aria-label="Main">
       <a href="#who">Who it's for</a>
       <a href="#how">How a case works</a>
-      <a href="#play">Play Jio</a>
+      <a href="#play">Play a case</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">Questions</a>
     </nav>
@@ -64,7 +65,7 @@
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
   </div>
   <div class="nav__sheet" id="mobile-menu" hidden>
-    <a href="#who">Who it's for</a><a href="#how">How a case works</a><a href="#play">Play the Jio case</a><a href="#pricing">Pricing</a><a href="#faq">Questions</a>
+    <a href="#who">Who it's for</a><a href="#how">How a case works</a><a href="#play">Play a case</a><a href="#pricing">Pricing</a><a href="#faq">Questions</a>
     <button class="btn btn--ghost nav__sheet-acct" type="button" data-account>Log in</button>
     <a class="btn btn--primary" href="#play">Play today's case</a>
   </div>
@@ -166,13 +167,14 @@
     <div class="wrap play">
       <div class="play__head">
         <h2 id="play-h">Reliance Jio, 2016. <em>Price a network nobody uses yet.</em></h2>
-        <p class="lead">You run strategy at Jio: a ₹1.5 lakh crore 4G network, three big rivals and no customers. This is the full case, free to play right here.</p>
+        <p class="lead" id="play-lead">You run strategy at Jio: a ₹1.5 lakh crore 4G network, three big rivals and no customers. This is the full case, free to play right here.</p>
       </div>
+      <div class="cpick" id="case-picker" role="group" aria-label="Pick a case"></div>
       <div class="cpw" id="case-panel">
         <aside class="cp-rail" aria-label="Case outline">
-          <p class="cp-rail__h"><span class="cp-rail__logo">J</span><span><b>Reliance Jio</b><small>2016 · about 12 min</small></span></p>
+          <p class="cp-rail__h" id="case-rail-h"><span class="cp-rail__logo">J</span><span><b>Reliance Jio</b><small>2016 · about 12 min</small></span></p>
           <ol id="case-rail"></ol>
-          <div class="cp-rail__say"><span class="gogo" data-gogo="happy"></span><p>Nothing is marked wrong. Go another way and I'll show you what Jio weighed.</p></div>
+          <div class="cp-rail__say"><span class="gogo" data-gogo="happy"></span><p id="case-say">Nothing is marked wrong. Go another way and I'll show you what Jio weighed.</p></div>
         </aside>
         <div class="cp" id="case-player" aria-live="polite">
           <noscript><p class="cp__p">Turn on JavaScript to play the case.</p></noscript>
@@ -278,7 +280,7 @@
       <span class="gogo get__gogo" data-gogo="wave"></span>
       <h2 id="get-h">Today's case is waiting.</h2>
       <div class="btn-row btn-row--center">
-        <a class="btn btn--primary" href="#play">Play the Jio case<svg class="i"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--primary" href="#play">Play today's case<svg class="i"><use href="#i-arrow"/></svg></a>
         <a class="btn btn--ghost" href="https://wa.me/?text=Play%20real%20Indian%20business%20cases%20on%20Planigo" target="_blank" rel="noopener"><img src="assets/icons/whatsapp.svg" alt="" width="20" height="20">Send it to your batch</a>
       </div>
     </div>
@@ -288,7 +290,7 @@
 <footer class="footer">
   <div class="wrap footer__top">
     <a class="logo" href="#top"><span class="logo__mark gogo" data-gogo="happy"></span><span class="logo__word">planigo</span></a>
-    <nav class="footer__links" aria-label="Footer"><a href="#how">How a case works</a><a href="#play">Play Jio</a><a href="#pricing">Pricing</a><a href="faq.html">Q&amp;A</a><a href="contact.html">Contact</a></nav>
+    <nav class="footer__links" aria-label="Footer"><a href="#how">How a case works</a><a href="#play">Play a case</a><a href="#pricing">Pricing</a><a href="faq.html">Q&amp;A</a><a href="contact.html">Contact</a></nav>
   </div>
   <div class="wrap footer__legal"><span>© 2026 Planigo · Company names belong to their owners. Cases are written from public sources.</span><nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refunds</a></nav></div>
 </footer>
@@ -302,6 +304,7 @@
 <script src="gogo.js"></script>
 <script src="auth.js"></script>
 <script src="sound.js"></script>
+<script src="cases.js"></script>
 <script src="case.js"></script>
 <script src="app.js"></script>
 </body>

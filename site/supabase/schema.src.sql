@@ -69,20 +69,16 @@ create table if not exists public.friends (
 
 -- ─────────────────────────────────────────────────────────────── seed
 
--- The Jio case, word for word as the site plays it. Free, so guests can play it.
-insert into public.cases (slug, company, year, title, decisions, is_free, sort_order, lesson_video, lesson_poster, content)
-values ('jio-2016', 'Reliance Jio', 2016, 'Price a network nobody uses yet', 4, true, 1,
-        'lessons/penetration-pricing.mp4', 'lessons/penetration-pricing.jpg',
-        $case$@@JIO_JSON@@$case$::jsonb)
-on conflict (slug) do update
-  set company = excluded.company, year = excluded.year, title = excluded.title,
-      decisions = excluded.decisions, is_free = excluded.is_free, sort_order = excluded.sort_order,
-      lesson_video = excluded.lesson_video, lesson_poster = excluded.lesson_poster, content = excluded.content;
+-- Every case, word for word as the site plays it (built from site/cases.js).
+-- Free cases can be played by everyone, guests included.
+@@CASES_SQL@@
 
 -- ─────────────────────────────────────────────────────────────── storage (videos and images)
 
 -- A public bucket: anyone with the link can watch. Upload files in the dashboard:
--- Storage → media → create folder "lessons" → drag in penetration-pricing.mp4 and penetration-pricing.jpg.
+-- Storage → media → create folder "lessons" → drag in each lesson's .mp4 and .jpg
+-- (penetration-pricing, habit-before-revenue, price-anchoring, access-barrier, crisis-management, cost-leadership).
+-- A lesson not uploaded yet plays from the website's own copy.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('media', 'media', true, 52428800, array['video/mp4', 'image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update
