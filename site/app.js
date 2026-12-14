@@ -29,3 +29,30 @@
   new IntersectionObserver(function (e) { heroSeen = e[0].isIntersecting; paint(); }).observe(heroCta);
   if (endCta) new IntersectionObserver(function (e) { endSeen = e[0].isIntersecting; paint(); }).observe(endCta);
 })();
+
+// "How a case works": the bar fills itself in once it scrolls into view, with Gogo running along it.
+// Tapping the bar plays it again. Off for reduced motion, and without IntersectionObserver the bar stays as it is.
+(function () {
+  var tl = document.querySelector('.tl'), bar = tl && tl.querySelector('.tl__bar'), gg = tl && tl.querySelector('.tl__gogo');
+  if (!bar || !gg || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var css = getComputedStyle(tl);
+  var ms = function (v) { return parseFloat(v) * (/ms$/.test(v.trim()) ? 1 : 1000); };
+  var total = ms(css.getPropertyValue('--lead')) + 10 * ms(css.getPropertyValue('--u'));
+  var timer;
+  function mood(m) { gg.setAttribute('data-gogo', m); if (window.Gogo) window.Gogo.mount(gg.parentNode); }
+  function play() {
+    clearTimeout(timer);
+    tl.classList.remove('is-on', 'is-done');
+    mood('happy');
+    void tl.offsetWidth; // restart the animations
+    tl.classList.add('is-on');
+    timer = setTimeout(function () { tl.classList.add('is-done'); mood('cheer'); }, total);
+  }
+  tl.classList.add('tl--anim');
+  var io = new IntersectionObserver(function (e) {
+    if (e[0].isIntersecting) { io.disconnect(); play(); }
+  }, { threshold: 0.6 });
+  io.observe(bar);
+  bar.addEventListener('click', function () { if (window.PlanigoSound) window.PlanigoSound.play('tick'); play(); });
+})();
